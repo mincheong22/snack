@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>명탐정 야식 수사대</title>
+    <!-- Tailwind CSS CDN 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 한글 폰트 (Black Han Sans: 제목용, Noto Sans KR: 본문용) -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #111827; /* 다크 모드 배경 */
+        }
+        
+        .font-detective {
+            font-family: 'Black Han Sans', sans-serif;
+        }
+
+        /* 배경 벽돌 패턴 (탐정 골목길 느낌) */
+        .bg-brick {
+            background-image: 
+                linear-gradient(335deg, rgba(0,0,0,0.3) 23px, transparent 23px),
+                linear-gradient(155deg, rgba(0,0,0,0.3) 23px, transparent 23px),
+                linear-gradient(335deg, rgba(0,0,0,0.3) 23px, transparent 23px),
+                linear-gradient(155deg, rgba(0,0,0,0.3) 23px, transparent 23px);
+            background-size: 58px 58px;
+            background-color: #1e293b;
+        }
+
+        /* 애니메이션 정의 */
+        
+        /* 1. 문이 닫히는 효과 (코난 아이캐치 스타일) */
+        @keyframes shutLeft {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(0); }
+        }
+        @keyframes shutRight {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(0); }
+        }
+
+        /* 2. 타겟 조준 효과 */
+        @keyframes targetScope {
+            0% { transform: scale(2); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 3. 진실은 언제나 하나! 텍스트 등장 */
+        @keyframes textPop {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* 클래스에 애니메이션 적용 */
+        .animate-shut-left { animation: shutLeft 0.8s ease-out forwards; }
+        .animate-shut-right { animation: shutRight 0.8s ease-out forwards; }
+        .animate-target { animation: targetScope 0.5s ease-out forwards; }
+        .animate-pop { animation: textPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        /* 클릭 시 버튼 눌림 효과 */
+        .btn-press:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body class="bg-brick min-h-screen flex items-center justify-center text-white overflow-hidden p-4">
+
+    <!-- 메인 앱 컨테이너 (모바일 최적화: max-w-md) -->
+    <div class="relative w-full max-w-md bg-slate-800 rounded-2xl shadow-2xl border-4 border-slate-600 overflow-hidden min-h-[650px] flex flex-col">
+        
+        <!-- 상단 장식: 탐정 수첩 느낌 -->
+        <div class="bg-slate-900 p-4 border-b-2 border-slate-600 flex justify-between items-center z-10">
+            <span class="text-xs font-bold text-red-500 tracking-widest">TOP SECRET</span>
+            <span class="text-xs text-slate-400">CASE FILE: #001_NIGHT_SNACK</span>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 1. 인트로 화면 -->
+        <!-- ========================================== -->
+        <div id="screen-intro" class="flex flex-col items-center justify-center flex-grow p-6 text-center space-y-6">
+            <!-- 코난 나비넥타이 아이콘 (CSS로 구현) -->
+            <div class="relative w-24 h-12">
+                <div class="absolute left-0 top-0 w-12 h-12 bg-red-600 rounded-full"></div>
+                <div class="absolute right-0 top-0 w-12 h-12 bg-red-600 rounded-full"></div>
+                <div class="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-8 h-8 bg-red-700 rounded-full border-2 border-white z-10"></div>
+            </div>
+
+            <h1 class="text-4xl md:text-5xl font-detective text-white drop-shadow-lg leading-tight">
+                명탐정 <span class="text-blue-400">야식</span><br>
+                <span class="text-2xl mt-2 block font-normal text-gray-300">수사 개시!</span>
+            </h1>
+            
+            <p class="text-gray-400 text-sm leading-relaxed">
+                "범인은 이 안에 있어!"<br>
+                오늘 당신의 위장을 자극할<br>
+                진범(야식)을 찾아드립니다.
+            </p>
+
+            <div class="w-full pt-4">
+                <button onclick="startGame()" class="btn-press w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-6 rounded-xl shadow-[0_4px_0_rgb(30,58,138)] transition-all">
+                    수사 시작하기 🕵️‍♂️
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 2. 질문 진행 화면 (밸런스 게임) -->
+        <!-- ========================================== -->
+        <div id="screen-question" class="hidden flex flex-col flex-grow p-6 relative">
+            <!-- 진행바 -->
+            <div class="w-full bg-slate-700 h-2 rounded-full mb-8">
+                <div id="progress-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- 질문 텍스트 -->
+            <div class="flex-grow flex flex-col justify-center items-center">
+                <span class="text-blue-400 font-bold text-sm mb-2">단서 수집 중...</span>
+                <h2 id="question-text" class="text-2xl font-detective text-center leading-normal mb-10 break-keep">
+                    질문 내용이 여기에 들어갑니다.
+                </h2>
+
+                <!-- 선택지 버튼들 (VS 구도) -->
+                <div class="w-full space-y-4">
+                    <button onclick="selectOption('A')" class="group relative w-full bg-slate-700 hover:bg-slate-600 border-2 border-slate-500 hover:border-blue-400 p-5 rounded-xl text-left transition-all duration-200 btn-press">
+                        <span class="absolute top-2 left-3 text-[10px] text-slate-400">OPTION A</span>
+                        <div id="option-a" class="text-lg font-bold mt-2 text-slate-100">선택지 A 내용</div>
+                    </button>
+                    
+                    <div class="flex items-center justify-center my-2">
+                        <span class="bg-slate-900 text-slate-500 text-xs font-bold px-2 py-1 rounded-full border border-slate-700">VS</span>
+                    </div>
+
+                    <button onclick="selectOption('B')" class="group relative w-full bg-slate-700 hover:bg-slate-600 border-2 border-slate-500 hover:border-red-400 p-5 rounded-xl text-left transition-all duration-200 btn-press">
+                        <span class="absolute top-2 left-3 text-[10px] text-slate-400">OPTION B</span>
+                        <div id="option-b" class="text-lg font-bold mt-2 text-slate-100">선택지 B 내용</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 3. 로딩(추리) 화면 (애니메이션) -->
+        <!-- ========================================== -->
+        <div id="screen-loading" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center bg-transparent pointer-events-none">
+            <!-- 문이 닫히는 애니메이션 배경 -->
+            <div id="door-left" class="absolute left-0 top-0 w-1/2 h-full bg-black border-r-2 border-gray-800 z-10 transform -translate-x-full"></div>
+            <div id="door-right" class="absolute right-0 top-0 w-1/2 h-full bg-black border-l-2 border-gray-800 z-10 transform translate-x-full"></div>
+            
+            <!-- 중앙 텍스트/아이콘 -->
+            <div id="loading-content" class="z-20 text-center opacity-0">
+                <div class="text-6xl mb-4 animate-bounce">💡</div>
+                <h2 class="text-3xl font-detective text-white">추리 중...</h2>
+                <p class="text-blue-400 mt-2 font-bold">범인의 윤곽이 드러났다!</p>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 4. 결과 화면 -->
+        <!-- ========================================== -->
+        <div id="screen-result" class="hidden flex flex-col flex-grow p-6 text-center overflow-y-auto">
+            <div class="mt-4 animate-pop">
+                <span class="inline-block bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full mb-2 shadow-lg">검거 완료</span>
+                <h1 class="text-3xl font-detective text-white leading-tight mb-6">
+                    당신의 야식 본능은<br>
+                    <span id="result-title" class="text-blue-400">결과 타이틀</span>
+                </h1>
+            </div>
+
+            <!-- 결과 카드 -->
+            <div class="bg-white rounded-xl p-1 shadow-2xl rotate-1 hover:rotate-0 transition-transform duration-300">
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 bg-slate-50">
+                    <!-- 음식 이모지/이미지 -->
+                    <div class="text-8xl mb-4 animate-target" id="result-emoji">🍗</div>
+                    
+                    <h2 id="result-food" class="text-2xl font-bold text-gray-800 mb-2">야식 이름</h2>
+                    
+                    <div class="w-full h-px bg-gray-300 my-4"></div>
+                    
+                    <p id="result-desc" class="text-gray-600 text-sm leading-relaxed font-medium break-keep">
+                        결과 설명이 여기에 들어갑니다.
+                    </p>
+
+                    <!-- MBTI 태그 -->
+                    <div class="mt-4 flex justify-center">
+                        <span id="result-mbti" class="bg-slate-800 text-white text-xs font-bold px-3 py-1 rounded tracking-widest">ESTJ</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-auto pt-6 w-full space-y-3">
+                <button onclick="shareResult()" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2">
+                    <span>📢</span> 친구들에게 알리기
+                </button>
+                <button onclick="resetGame()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition-colors">
+                    다른 사건(메뉴) 수사하기 🔄
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JavaScript 로직 -->
+    <script>
+        // ==========================================
+        // 1. 데이터 설정 (질문 및 결과)
+        // ==========================================
+        
+        // 질문 목록 (MBTI 4지표를 야식 상황에 대입)
+        // E/I: 매움&자극(스트레스해소) vs 담백&편안(힐링)
+        // S/N: 식감&육류(현실적 포만감) vs 국물&조합(감성적 맛)
+        // T/F: 가성비&양(효율) vs 분위기&달콤(기분)
+        // J/P: 배달(계획적 대기) vs 편의점/냉장고(즉흥적 해결)
+        const questions = [
+            {
+                id: 1,
+                text: "긴 하루가 끝난 밤 11시, 당신의 스트레스 해소법은?",
+                type: "EI",
+                options: {
+                    A: { text: "땀이 날 정도로 화끈하고 자극적인 맛! 🔥", val: "E" },
+                    B: { text: "속을 부드럽게 달래주는 담백한 맛! 🥛", val: "I" }
+                }
+            },
+            {
+                id: 2,
+                text: "지금 당장 입안에서 느끼고 싶은 식감은?",
+                type: "SN",
+                options: {
+                    A: { text: "와구와구 씹히는 고기나 바삭함! 🍖", val: "S" },
+                    B: { text: "후루룩 넘어가는 국물이나 말랑함! 🍜", val: "N" }
+                }
+            },
+            {
+                id: 3,
+                text: "야식 메뉴를 고를 때 더 중요한 기준은?",
+                type: "TF",
+                options: {
+                    A: { text: "배가 차야지! 든든한 양과 가성비 💰", val: "T" },
+                    B: { text: "기분이 중요해! 예쁘거나 달콤한 느낌 ✨", val: "F" }
+                }
+            },
+            {
+                id: 4,
+                text: "음식을 준비하는 당신의 스타일은?",
+                type: "JP",
+                options: {
+                    A: { text: "맛집 배달 시키고 50분 느긋하게 대기 🛵", val: "J" },
+                    B: { text: "못 기다려! 당장 편의점 털거나 냉장고 조리 🏃", val: "P" }
+                }
+            }
+        ];
+
+        // 결과 데이터 (16가지 MBTI 유형별 야식 추천)
+        const results = {
+            "ESTJ": { title: "확실한 리더의 맛", food: "매운 족발", emoji: "🍖", desc: "스트레스는 화끈하게 풀고, 배는 든든하게 채워야 직성이 풀리는 당신!" },
+            "ESTP": { title: "행동파 미식가", food: "양념 치킨", emoji: "🍗", desc: "고민할 시간에 주문한다! 누구나 좋아하지만 자극적인 그 맛." },
+            "ESFJ": { title: "분위기 메이커", food: "엽기 떡볶이", emoji: "🥘", desc: "혼자 먹긴 아쉽다! 친구들과 땀 흘리며 먹기 좋은 매운 떡볶이." },
+            "ESFP": { title: "핵인싸 파티러", food: "마라탕", emoji: "🍜", desc: "원하는 대로 골라 담는 재미! 입안에서 팡 터지는 자극의 축제." },
+            "ENTJ": { title: "효율적 전략가", food: "불닭볶음면 & 삼각김밥", emoji: "🍙", desc: "빠르고, 강하고, 확실하다! 편의점 꿀조합으로 단시간에 도파민 충전." },
+            "ENTP": { title: "도전적 탐험가", food: "매운 닭발", emoji: "🐓", desc: "호불호? 나는 호! 뼈를 발라내는 귀찮음조차 즐기는 미식의 탐정." },
+            "ENFJ": { title: "감성 리더", food: "김치전 & 막걸리", emoji: "🍶", desc: "비 오는 날의 감성처럼, 맛과 분위기를 모두 잡는 한국인의 소울." },
+            "ENFP": { title: "열정적 몽상가", food: "매운 컵라면 & 핫바", emoji: "🍥", desc: "지금 당장 먹고 싶어! 3분 만에 완성되는 화끈한 국물의 유혹." },
+            
+            "ISTJ": { title: "신중한 원칙주의자", food: "보쌈 정식", emoji: "🥩", desc: "기름기는 쏙 뺐다. 규칙적인 생활 속 허락된 최고의 고단백 일탈." },
+            "ISTP": { title: "만능 재주꾼", food: "후라이드 치킨", emoji: "🍗", desc: "튜닝의 끝은 순정. 소스 없이도 완벽한 바삭함 그 자체." },
+            "ISFJ": { title: "다정한 수호자", food: "따뜻한 우동", emoji: "🍥", desc: "지친 몸과 마음을 위로해주는 따끈하고 부드러운 국물 한 모금." },
+            "ISFP": { title: "성인군자 예술가", food: "타코야끼", emoji: "🐙", desc: "길 가다 마주친 운명! 겉은 바삭, 속은 촉촉한 겨울철 최고의 간식." },
+            "INTJ": { title: "용의주도 전략가", food: "육회", emoji: "🥩", desc: "배부르지 않으면서 고급스럽다. 밤에도 머리를 맑게 유지하는 깔끔한 선택." },
+            "INTP": { title: "논리적 사색가", food: "냉동 만두/피자", emoji: "🍕", desc: "집 밖은 위험해. 전자레인지 하나로 완성되는 최고의 효율과 맛." },
+            "INFJ": { title: "통찰력있는 선지자", food: "크림 스프 & 빵", emoji: "🥐", desc: "부드럽게 속을 감싸주는 맛. 조용히 사색하며 즐기는 심야의 브런치." },
+            "INFP": { title: "로맨틱 몽상가", food: "시리얼 & 우유", emoji: "🥣", desc: "간단하지만 달콤하게. 좋아하는 영화 한 편 보며 먹기 딱 좋은 감성 야식." }
+        };
+
+        // ==========================================
+        // 2. 상태 관리 변수
+        // ==========================================
+        let currentStep = 0;
+        let mbtiResult = ""; // 사용자의 선택을 누적 (예: "E" + "S" + "T" + "J")
+
+        // ==========================================
+        // 3. DOM 요소 참조
+        // ==========================================
+        const screens = {
+            intro: document.getElementById('screen-intro'),
+            question: document.getElementById('screen-question'),
+            loading: document.getElementById('screen-loading'),
+            result: document.getElementById('screen-result')
+        };
+        const elems = {
+            progressBar: document.getElementById('progress-bar'),
+            questionText: document.getElementById('question-text'),
+            optionA: document.getElementById('option-a'),
+            optionB: document.getElementById('option-b'),
+            loadingLeft: document.getElementById('door-left'),
+            loadingRight: document.getElementById('door-right'),
+            loadingContent: document.getElementById('loading-content'),
+            resultTitle: document.getElementById('result-title'),
+            resultFood: document.getElementById('result-food'),
+            resultDesc: document.getElementById('result-desc'),
+            resultEmoji: document.getElementById('result-emoji'),
+            resultMbti: document.getElementById('result-mbti')
+        };
+
+        // ==========================================
+        // 4. 함수 로직
+        // ==========================================
+
+        // 게임 시작
+        function startGame() {
+            currentStep = 0;
+            mbtiResult = "";
+            switchScreen('question');
+            renderQuestion();
+        }
+
+        // 화면 전환 유틸리티
+        function switchScreen(screenName) {
+            // 모든 화면 숨김
+            Object.values(screens).forEach(el => el.classList.add('hidden'));
+            // 특정 화면 보임 (로딩 화면은 absolute라 flex 처리 안함)
+            if(screenName === 'loading') {
+                screens[screenName].classList.remove('hidden');
+            } else {
+                screens[screenName].classList.remove('hidden');
+                screens[screenName].classList.add('flex'); // Flexbox 레이아웃 복구
+            }
+        }
+
+        // 질문 렌더링
+        function renderQuestion() {
+            const q = questions[currentStep];
+            
+            // 질문 및 선택지 텍스트 업데이트
+            elems.questionText.innerText = `Q${q.id}. ${q.text}`;
+            elems.optionA.innerText = q.options.A.text;
+            elems.optionB.innerText = q.options.B.text;
+
+            // 프로그레스 바 업데이트
+            const progress = ((currentStep) / questions.length) * 100;
+            elems.progressBar.style.width = `${progress}%`;
+        }
+
+        // 선택지 클릭 핸들러
+        function selectOption(choice) {
+            const q = questions[currentStep];
+            // 선택한 값(E/I/S/N...) 저장
+            mbtiResult += q.options[choice].val;
+
+            currentStep++;
+
+            if (currentStep < questions.length) {
+                renderQuestion();
+            } else {
+                startInvestigation(); // 모든 질문 끝, 추리 시작
+            }
+        }
+
+        // 추리(로딩) 애니메이션 실행
+        function startInvestigation() {
+            switchScreen('loading'); // 로딩 화면 보이기 (다른 화면은 뒤에 가려짐)
+            
+            // 애니메이션 클래스 추가
+            elems.loadingLeft.classList.add('animate-shut-left');
+            elems.loadingRight.classList.add('animate-shut-right');
+            
+            // 문이 닫힌 후 텍스트 등장
+            setTimeout(() => {
+                elems.loadingContent.style.opacity = '1';
+                elems.loadingContent.classList.add('animate-target');
+            }, 800);
+
+            // 결과 화면으로 전환
+            setTimeout(() => {
+                showResult();
+            }, 2500);
+        }
+
+        // 결과 표시
+        function showResult() {
+            // 애니메이션 클래스 초기화 (재시작을 위해)
+            elems.loadingLeft.classList.remove('animate-shut-left');
+            elems.loadingRight.classList.remove('animate-shut-right');
+            elems.loadingContent.style.opacity = '0';
+            
+            switchScreen('result');
+
+            // 결과 데이터 바인딩
+            // 생성된 MBTI 코드(예: ESTJ)로 결과 객체 조회
+            const data = results[mbtiResult] || results['ENFP']; // 예외 시 기본값
+
+            elems.resultTitle.innerText = data.title;
+            elems.resultFood.innerText = data.food;
+            elems.resultDesc.innerText = data.desc;
+            elems.resultEmoji.innerText = data.emoji;
+            elems.resultMbti.innerText = `수사관 프로파일: ${mbtiResult}`;
+        }
+
+        // 게임 리셋
+        function resetGame() {
+            switchScreen('intro');
+        }
+
+        // 결과 공유 (클립보드 복사)
+        function shareResult() {
+            const data = results[mbtiResult];
+            const text = `[명탐정 야식 수사대] 범인은 바로... ${data.food}(${data.emoji})! 당신의 야식 본능을 확인해보세요.`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('수사 결과가 클립보드에 복사되었습니다!');
+            }).catch(err => {
+                alert('복사에 실패했습니다.');
+            });
+        }
+
+    </script>
+</body>
+</html>
